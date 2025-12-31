@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Memoria Troll</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #0f172a;
+      color: white;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100vh;
+      text-align: center;
+    }
+    h1 { margin-bottom: 5px; }
+    #level { margin-bottom: 12px; font-weight: bold; font-size: 28px; }
+    #game {
+      display: grid;
+      grid-auto-flow: column;
+      grid-auto-columns: 90px;
+      gap: 15px;
+      justify-content: center;
+      margin: 20px 0;
+      overflow-x: auto;
+      padding: 10px;
+    }
+    .box {
+      width: 90px;
+      height: 90px;
+      border-radius: 16px;
+      background: #334155;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: transform .15s, outline .15s;
+    }
+    .box.hit { outline: 4px solid #22c55e; transform: scale(1.05); }
+    #msg { font-size: 22px; min-height: 32px; }
+    button {
+      padding: 12px 22px;
+      border: none;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      background: #22c55e;
+      color: #022c22;
+    }
+    .hidden { display: none; }
+    /* redes */
+    #social {
+      position: fixed;
+      bottom: 14px;
+      right: 16px;
+      font-size: 20px; /* más grande */
+      font-weight: bold;
+      opacity: .95;
+      text-align: right;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🧠 Memoria Troll</h1>
+  <div id="level">Nivel 1</div>
+  <p id="msg">Memoriza los colores…</p>
+
+  <div id="game"></div>
+
+  <button id="actionBtn" onclick="start()">EMPEZAR</button>
+
+  <!-- sonidos -->
+  <audio id="soundShow" src="https://assets.mixkit.co/active_storage/sfx/3005/3005-preview.mp3"></audio>
+  <audio id="soundWin" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+  <audio id="soundSad" src="https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3"></audio>
+
+  <!-- redes -->
+  <div id="social">
+    IG: xvii79._<br>
+    TikTok: xvii7._
+  </div>
+
+  <script>
+    const game = document.getElementById('game');
+    const msg = document.getElementById('msg');
+    const levelText = document.getElementById('level');
+    const actionBtn = document.getElementById('actionBtn');
+    const soundShow = document.getElementById('soundShow');
+    const soundWin = document.getElementById('soundWin');
+    const soundSad = document.getElementById('soundSad');
+
+    const colors = ['#ef4444','#22c55e','#3b82f6','#eab308','#a855f7','#ec4899','#14b8a6','#f97316'];
+
+    let level = 1;
+    let boxes = [];
+    let missingIndexes = [];
+    let selectedMissing = new Set();
+    let playing = false;
+
+    function sleep(ms){ return new Promise(r=>setTimeout(r,ms)); }
+
+    function createBoxes(){
+      game.innerHTML=''; boxes=[];
+      const count = Math.min(3 + level, colors.length + 8);
+      for(let i=0;i<count;i++){
+        const d=document.createElement('div'); d.className='box'; d.dataset.i=i;
+        game.appendChild(d); boxes.push(d);
+      }
+    }
+
+    async function start(){
+      actionBtn.classList.add('hidden');
+      playing=false; selectedMissing.clear();
+      levelText.textContent='Nivel '+level;
+      msg.textContent='Memoriza los colores…';
+      createBoxes();
+
+      const missingCount = Math.floor(level/10) + 1; // 15->2, 30->3, etc.
+      missingIndexes=[];
+      while(missingIndexes.length<missingCount){
+        const r=Math.floor(Math.random()*boxes.length);
+        if(!missingIndexes.includes(r)) missingIndexes.push(r);
+      }
+
+      for(let i=0;i<boxes.length;i++){
+        if(missingIndexes.includes(i)) continue;
+        const c=colors[i%colors.length];
+        soundShow.currentTime=0; soundShow.play();
+        boxes[i].style.background=c;
+        await sleep(380);
+        boxes[i].style.background='#334155';
+        await sleep(140);
+      }
+
+      msg.textContent = missingCount>1 ? '😈 Toca TODOS los que NO estaban' : '😈 Toca el que NO estaba';
+      playing=true;
+    }
+
+    game.addEventListener('click', async e=>{
+      if(!playing || !e.target.classList.contains('box')) return;
+      const i=Number(e.target.dataset.i);
+
+      if(missingIndexes.includes(i)){
+        if(selectedMissing.has(i)) return; // ya contado
+        selectedMissing.add(i);
+        e.target.classList.add('hit');
+        if(selectedMissing.size===missingIndexes.length){
+          playing=false;
+          soundWin.play();
+          msg.textContent='🔥 Correcto';
+          level++;
+          actionBtn.textContent='SIGUIENTE NIVEL';
+          actionBtn.classList.remove('hidden');
+        }
+      } else {
+        playing=false;
+        soundSad.play();
+        msg.textContent='😢 Regresar al Nivel 1';
+        level=1;
+        actionBtn.textContent='REGRESAR AL NIVEL 1';
+        actionBtn.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>
